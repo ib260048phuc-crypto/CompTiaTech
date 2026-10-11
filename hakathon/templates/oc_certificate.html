@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>オープンキャンパス参加証明書 - {{ student.name }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Georgia', 'Yu Mincho', 'Hiragino Mincho ProN', serif; background: #f0f0f0; margin: 0; padding: 20px; display: flex; justify-content: center; }
+
+        .cert-page {
+            background: #fff;
+            width: 210mm;
+            min-height: 297mm;
+            padding: 25mm 25mm 30mm 25mm;
+            border: 1px solid #ccc;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+            color: #222;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .cert-header { text-align: center; }
+        .cert-title { font-size: 2.2rem; letter-spacing: 6px; margin-bottom: 25px; border-bottom: 3px double #333; padding-bottom: 15px; }
+        .issue-date { text-align: right; font-size: 1rem; color: #444; margin-bottom: 20px; }
+
+        .student-info { margin: 20px 0; padding: 20px 25px; border: 1px dashed #666; background: #fafafa; border-radius: 4px; }
+        .student-info table { width: 100%; border-collapse: collapse; }
+        .student-info td { padding: 10px 0; font-size: 1.1rem; vertical-align: middle; }
+        .student-info tr:not(:last-child) td { border-bottom: 1px dotted #ddd; }
+
+        .cert-body { font-size: 1.15rem; line-height: 2.2; margin-top: 20px; }
+        .cert-body-en { font-size: 0.95rem; color: #555; line-height: 1.6; margin-top: 10px; font-style: italic; }
+
+        .status-box { margin-top: 25px; font-size: 1.1rem; background: #f8f9fa; padding: 12px 20px; border-left: 4px solid #6c5ce7; }
+
+        .footer-container { margin-top: auto; display: flex; justify-content: flex-end; align-items: flex-end; position: relative; min-height: 120px; }
+        .stamp-box { text-align: center; font-size: 1.05rem; line-height: 1.6; }
+        .stamp-circle { width: 85px; height: 85px; border: 2px dashed #d63031; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #d63031; font-size: 0.85rem; margin: 10px auto 0 auto; font-weight: bold; }
+
+        .no-print { position: fixed; top: 15px; right: 15px; background: #6c5ce7; color: white; padding: 12px 24px; border: none; border-radius: 6px; font-weight: bold; font-size: 1rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); transition: 0.2s; z-index: 1000; }
+        .no-print:hover { background: #5a4bcf; }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .cert-page { border: none; box-shadow: none; width: 100%; min-height: 100vh; padding: 20mm 20mm; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="no-print" onclick="window.print()">🖨️ 印刷する (In / Print A4)</button>
+
+    <div class="cert-page">
+        <div>
+            <div class="cert-header">
+                <h1 class="cert-title">オープンキャンパス 参加証明書</h1>
+            </div>
+
+            <p class="issue-date">発行日: 2026年 09月 30日</p>
+
+            <div class="student-info">
+                <table>
+                    <tr>
+                        <td style="width: 160px;"><b>学籍番号 (ID):</b></td>
+                        <td>{{ student.id }}</td>
+                    </tr>
+                    <tr>
+                        <td><b>氏名 (Name):</b></td>
+                        <td><b>{{ student.name }}</b> 様</td>
+                    </tr>
+                    <tr>
+                        <td><b>国籍 (Nationality):</b></td>
+                        <td>{{ student.nationality }}</td>
+                    </tr>
+                    <tr>
+                        <td><b>参加日 (OC Date):</b></td>
+                        <td><b>{{ student.oc_date if student.oc_date else '未記録 / Not Recorded' }}</b></td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="cert-body">
+                <p>上記の者は、本校が主催するオープンキャンパス（学校説明会・体験授業）に正常に参加したことをここに証明いたします。</p>
+                <p class="cert-body-en">(This is to certify that the above student has successfully participated in our Open Campus event.)</p>
+            </div>
+
+            <div class="status-box">
+                <b>参加状況 (Status):</b> {{ student.oc_status }}
+            </div>
+        </div>
+
+        <div class="footer-container">
+            <div class="stamp-box">
+                <p><b>日本ITビジネスカレッジ</b><br>入学事務局</p>
+                <div class="stamp-circle">印 / Stamp</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>学生マイページ - Student Profile</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #121212; color: #fff; padding: 40px 20px; display: flex; justify-content: center; position: relative; }
+
+        /* BỘ CHUYỂN ĐỔI NGÔN NGỮ */
+        .lang-switch { position: absolute; top: 20px; right: 20px; }
+        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; transition: all 0.2s; }
+        .lang-btn.active { background: #00b894; border-color: #00b894; }
+
+        .container { width: 100%; max-width: 700px; background: #1e1e1e; padding: 30px; border-radius: 12px; border: 1px solid #333; display: flex; flex-direction: column; gap: 20px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; padding-bottom: 15px; }
+        h2 { color: #00b894; font-size: 1.5rem; }
+        h3 { margin-bottom: 12px; color: #dfe6e9; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+
+        .logout-btn { color: #ff7675; text-decoration: none; font-weight: bold; border: 1px solid #ff7675; padding: 6px 14px; border-radius: 6px; font-size: 0.9rem; transition: all 0.2s; }
+        .logout-btn:hover { background: #ff7675; color: #fff; }
+
+        .info-group { background: #2a2a2a; padding: 15px 20px; border-radius: 8px; border: 1px solid #333; }
+        .info-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #3d3d3d; }
+        .info-row:last-child { border-bottom: none; }
+        .label { color: #aaa; font-size: 0.95rem; }
+        .value { font-weight: bold; }
+
+        /* KHUNG QR CODE OPEN CAMPUS */
+        .qr-section { background: #2a2a2a; padding: 20px; border-radius: 8px; text-align: center; border: 1px solid #00b894; }
+        .qr-box { background: white; padding: 15px; display: inline-block; border-radius: 8px; margin: 15px 0; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .qr-box img { width: 180px; height: 180px; display: block; }
+
+        /* NÚT THAO TÁC */
+        .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+        .action-btn { flex: 1; min-width: 200px; text-align: center; color: white; padding: 12px; border-radius: 6px; text-decoration: none; font-weight: bold; display: inline-block; transition: opacity 0.2s; }
+        .action-btn:hover { opacity: 0.9; }
+        .btn-blue { background: #0984e3; }
+        .btn-green { background: #00b894; }
+
+        /* TRẠNG THÁI HỌC PHÍ BANNER */
+        .badge-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            background: rgba(0, 184, 148, 0.2);
+            color: #00b894;
+            border: 1px solid #00b894;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BỘ CHUYỂN ĐỔI NGÔN NGỮ -->
+    <div class="lang-switch">
+        <button class="lang-btn" id="btn-jp" onclick="switchLang('jp')">日本語</button>
+        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">English</button>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h2 data-jp="学生マイページ" data-en="Student Portal"></h2>
+            <a href="{{ url_for('logout') }}" class="logout-btn" data-jp="ログアウト" data-en="Logout"></a>
+        </div>
+
+        <!-- MỤC 1: QR CODE DÀNH CHO OPEN CAMPUS -->
+        <div class="qr-section">
+            <h3 style="color: #55efc4; justify-content: center;" data-jp="📱 オープンキャンパス用 QRコード" data-en="📱 Open Campus QR Code"></h3>
+            <p style="font-size: 0.85rem; color: #ccc;" data-jp="受付時にこのQRコードを提示してください。" data-en="Please show this QR code at reception."></p>
+
+            <div class="qr-box">
+                <!-- Hiển thị mã QR trực tiếp từ Base64 do backend Flask truyền sang -->
+                <img src="data:image/png;base64,{{ qr_base64 }}" alt="Student QR Code">
+            </div>
+
+            <div>
+                <!-- Tải mã QR về máy bằng route generate-qr -->
+                <a href="{{ url_for('generate_qr_route', student_id=student.id) }}" download="QR_{{ student.id }}.png" class="action-btn btn-green" data-jp="📥 QRコードを保存" data-en="📥 Download QR Code"></a>
+            </div>
+        </div>
+
+        <!-- MỤC 2: THÔNG TIN CƠ BẢN -->
+        <div>
+            <h3 data-jp="👤 基本情報" data-en="👤 Basic Information"></h3>
+            <div class="info-group">
+                <div class="info-row">
+                    <span class="label" data-jp="学籍番号:" data-en="Student ID:"></span>
+                    <span class="value">{{ student.id }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label" data-jp="氏名:" data-en="Full Name:"></span>
+                    <span class="value">{{ student.name }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label" data-jp="メールアドレス:" data-en="Email Address:"></span>
+                    <span class="value">{{ student.email if student.email else '-' }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label" data-jp="国籍:" data-en="Nationality:"></span>
+                    <span class="value">{{ student.nationality }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label" data-jp="出身校/区分:" data-en="Origin / School Status:"></span>
+                    <span class="value">{{ student.language_school }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MỤC 3: TÌNH TRẠNG HỌC PHÍ -->
+        <div>
+            <h3 data-jp="💳 学費納付状況" data-en="💳 Tuition Status"></h3>
+            <div class="info-group">
+                <div class="info-row">
+                    <span class="label" data-jp="納付状況:" data-en="Status:"></span>
+                    <span class="value badge-status">{{ student.tuition_status }}</span>
+                </div>
+                <div class="info-row">
+                    <span class="label" data-jp="納付済み金額:" data-en="Paid Amount:"></span>
+                    <span class="value" style="font-size: 1.2rem; color: #74b9ff;">￥{{ student.tuition_amount }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MỤC 4: NÚT IN GIẤY XÁC NHẬN NỘP HỌC PHÍ -->
+        <div class="btn-group">
+            <a href="{{ url_for('print_tuition_certificate', student_id=student.id) }}" target="_blank" class="action-btn btn-blue" data-jp="🖨️ 学費納付証明書を表示・印刷" data-en="🖨️ Print Tuition Certificate"></a>
+        </div>
+    </div>
+
+    <script>
+        function switchLang(lang) {
+            localStorage.setItem('pref_lang', lang);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+
+            document.querySelectorAll('[data-jp]').forEach(el => {
+                el.innerText = el.getAttribute(`data-${lang}`);
+            });
+        }
+
+        const currentLang = localStorage.getItem('pref_lang') || 'jp';
+        switchLang(currentLang);
+    </script>
+</body>
+</html>

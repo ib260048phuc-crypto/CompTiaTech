@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>学費納付証明書 - {{ student.name }}</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Georgia', 'Yu Mincho', 'Hiragino Mincho ProN', serif; background: #f0f0f0; margin: 0; padding: 20px; display: flex; justify-content: center; }
+
+        .cert-page { background: #fff; width: 210mm; min-height: 297mm; padding: 30mm 25mm; border: 1px solid #ccc; box-shadow: 0 0 10px rgba(0,0,0,0.1); position: relative; color: #222; }
+        .cert-title { text-align: center; font-size: 2.2rem; letter-spacing: 6px; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 15px; }
+
+        .cert-date { text-align: right; font-size: 1rem; margin-bottom: 20px; }
+
+        .student-info { margin: 25px 0; padding: 20px; border: 1px solid #333; background: #fafafa; }
+        .student-info table { width: 100%; border-collapse: collapse; }
+        .student-info td { padding: 8px 0; font-size: 1.05rem; }
+
+        .amount-box { margin: 30px 0; padding: 18px; border: 2px double #00b894; text-align: center; font-size: 1.5rem; font-weight: bold; background: #e8f8f5; color: #2d3436; }
+
+        .cert-body { font-size: 1.1rem; line-height: 2.2; margin-top: 30px; }
+
+        .stamp-box { position: absolute; bottom: 40mm; right: 25mm; text-align: center; }
+        .stamp-circle { width: 85px; height: 85px; border: 2px dashed #d63031; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: #d63031; font-size: 0.85rem; margin: 10px auto; font-weight: bold; }
+
+        .no-print { position: fixed; top: 15px; right: 15px; background: #0984e3; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transition: background 0.2s; }
+        .no-print:hover { background: #0264d8; }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .cert-page { border: none; box-shadow: none; width: 100%; padding: 25mm 20mm; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <button class="no-print" onclick="window.print()">🖨️ 印刷する (In 学費証明書 / Print A4)</button>
+
+    <div class="cert-page">
+        <h1 class="cert-title">学 費 納 付 証 明 書</h1>
+
+        <p class="cert-date">発行日: 2026年 09月 30日</p>
+
+        <div class="student-info">
+            <table>
+                <tr>
+                    <td style="width: 160px;"><b>学籍番号 (ID):</b></td>
+                    <td>{{ student.id }}</td>
+                </tr>
+                <tr>
+                    <td><b>氏名 (Name):</b></td>
+                    <td><b>{{ student.name }}</b> 様</td>
+                </tr>
+                <tr>
+                    <td><b>国籍 (Nationality):</b></td>
+                    <td>{{ student.nationality }}</td>
+                </tr>
+                <tr>
+                    <td><b>納付ステータス:</b></td>
+                    <td>{{ student.tuition_status }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- HIỂN THỊ SỐ TIỀN ĐÃ NỘP -->
+        <div class="amount-box">
+            領収／納付金額： ￥ {{ student.tuition_amount if student.tuition_amount else '0' }} -
+        </div>
+
+        <div class="cert-body">
+            <p>上記の金額を本校の学費（入学金・授業料・諸費用等）として正に領収／納付確認いたしました。</p>
+            <p style="margin-top: 10px; font-size: 0.95rem; color: #555;">(This is to certify that the tuition fee payment mentioned above has been officially received and verified.)</p>
+        </div>
+
+        <div class="stamp-box">
+            <p style="font-size: 1.1rem; font-weight: bold;">日本ITビジネスカレッジ<br><span style="font-size: 0.9rem; font-weight: normal;">会計事務局 印</span></p>
+            <div class="stamp-circle">領収印</div>
+        </div>
+    </div>
+
+</body>
+</html>

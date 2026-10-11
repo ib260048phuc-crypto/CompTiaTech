@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>オープンキャンパス - 入学管理システム</title>
+    <!-- html5-qrcode ライブラリ（QRコードカメラ読み取り用） -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121212; color: #fff; padding: 40px 20px; display: flex; justify-content: center; position: relative; }
+
+        .lang-switch { position: absolute; top: 20px; right: 20px; }
+        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .lang-btn.active { background: #6c5ce7; border-color: #6c5ce7; }
+
+        .container { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 20px; }
+        h2 { color: #6c5ce7; }
+        .section-box { background: #1e1e1e; padding: 20px; border-radius: 10px; border: 1px solid #333; }
+        .form-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+        input, select { padding: 10px; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 6px; flex: 1; min-width: 150px; }
+        button { padding: 10px 20px; background: #6c5ce7; border: none; color: #fff; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #5a4bcf; }
+
+        .export-btn { background: #00b894; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; color: white; font-weight: bold; padding: 10px 20px; border-radius: 6px; transition: 0.2s; }
+        .export-btn:hover { background: #00a884; }
+
+        .scan-btn { background: #0984e3; color: white; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; }
+        .scan-btn:hover { background: #076bba; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; border-bottom: 1px solid #333; text-align: left; }
+        th { background-color: #2a2a2a; color: #aaa; }
+        .back-btn { align-self: flex-start; color: #aaa; text-decoration: none; font-size: 0.9rem; transition: 0.2s; }
+        .back-btn:hover { color: #fff; }
+
+        .student-link { color: #74b9ff; cursor: pointer; text-decoration: underline; font-weight: bold; }
+        .student-link:hover { color: #0984e3; }
+
+        /* MODAL STYLES */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: #1e1e1e; width: 100%; max-width: 500px; padding: 25px; border-radius: 12px; border: 1px solid #444; position: relative; }
+        .close-btn { position: absolute; top: 15px; right: 20px; color: #aaa; font-size: 1.5rem; cursor: pointer; }
+        .close-btn:hover { color: #fff; }
+        .modal-header { border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 15px; }
+
+        .modal-field { margin-bottom: 15px; }
+        .modal-field label { display: block; font-size: 0.85rem; color: #aaa; margin-bottom: 5px; }
+
+        .check-box-container { display: flex; align-items: center; gap: 12px; background: #2a2a2a; padding: 12px 15px; border-radius: 8px; border: 1px solid #444; margin-bottom: 15px; }
+        .check-box-container input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; }
+        .check-box-container label { font-size: 1rem; cursor: pointer; font-weight: bold; color: #55efc4; margin: 0; }
+
+        .save-btn { width: 100%; padding: 12px; background: #6c5ce7; border: none; color: white; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .print-btn { display: inline-block; width: 100%; text-align: center; background: #00b894; color: white; padding: 12px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 10px; transition: 0.2s; }
+        .print-btn:hover { background: #00a884; }
+
+        #reader { width: 100%; background: #000; border-radius: 8px; overflow: hidden; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="lang-switch">
+        <button class="lang-btn" id="btn-jp" onclick="switchLang('jp')">日本語</button>
+        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">English</button>
+    </div>
+
+    <div class="container">
+        <a href="{{ url_for('dashboard') }}" class="back-btn" data-jp="← メニューに戻る" data-en="← Back to Menu"></a>
+        <h2>オープンキャンパス (Open Campus)</h2>
+
+        <!-- 管理者(admin)のみ表示するデータ追加・手動修正フォーム -->
+        {% if user_role == 'admin' %}
+        <div class="section-box">
+            <h3 data-jp="➕ 学生登録・進捗更新" data-en="➕ Register / Update Progress"></h3>
+            <form method="POST" action="{{ url_for('open_campus') }}">
+                <div class="form-row">
+                    <input type="text" name="student_id" id="inp-id" required>
+                    <input type="text" name="student_name" id="inp-name" required>
+                    <input type="date" name="oc_date" title="Select Date">
+                    <select name="oc_status">
+                        <option value="参加済み / Attended">参加済み / Attended</option>
+                        <option value="未参加 / Not Attended">未参加 / Not Attended</option>
+                    </select>
+                    <button type="submit" data-jp="保存" data-en="Save"></button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- 検索・フィルター・データ出力・QRスキャンボタン -->
+        <div class="section-box">
+            <h3 data-jp="🔍 検索・フィルター・データ出力" data-en="🔍 Search, Filter & Export"></h3>
+            <form method="GET" action="{{ url_for('open_campus') }}" class="form-row">
+                <input type="text" name="search" id="inp-search" value="{{ search_query }}">
+
+                <select name="status_filter" id="status-filter">
+                    <option value="" data-jp="すべてのステータス" data-en="All Statuses">すべてのステータス / All Statuses</option>
+                    <option value="attended" {% if status_filter == 'attended' %}selected{% endif %} data-jp="参加済みのみ" data-en="Attended Only">参加済みのみ / Attended Only</option>
+                    <option value="not_attended" {% if status_filter == 'not_attended' %}selected{% endif %} data-jp="未参加のみ" data-en="Not Attended Only">未参加のみ / Not Attended Only</option>
+                </select>
+
+                <button type="submit" data-jp="検索" data-en="Search"></button>
+
+                <!-- CSV出力ボタン -->
+                <a href="{{ url_for('export_oc_csv') }}" class="export-btn" data-jp="📊 CSV出力" data-en="📊 Export CSV">📊 CSV出力</a>
+
+                <!-- QRカメラ点検モーダル起動ボタン -->
+                <button type="button" class="scan-btn" onclick="openScannerModal()" data-jp="📷 QR読み取り" data-en="📷 Scan QR">📷 QR読み取り</button>
+            </form>
+        </div>
+
+        <!-- 一覧表示テーブル -->
+        <div class="section-box">
+            <h3 data-jp="📋 進捗一覧 (名前をクリックして詳細表示・修正)" data-en="📋 Progress List (Click name to edit)"></h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th data-jp="学籍番号" data-en="Student ID"></th>
+                        <th data-jp="氏名" data-en="Name"></th>
+                        <th data-jp="参加日時" data-en="Participation Date"></th>
+                        <th data-jp="ステータス" data-en="Status"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td><b>{{ student.id }}</b></td>
+                        <td>
+                            <span class="student-link" onclick="openStudentModal('{{ student.id }}', '{{ student.name }}', '{{ student.oc_status }}', '{{ student.oc_date }}')">
+                                {{ student.name }}
+                            </span>
+                        </td>
+                        <td>{{ student.oc_date if student.oc_date else '-' }}</td>
+                        <td>
+                            {% if '参加済み' in student.oc_status or 'Attended' in student.oc_status %}
+                                <span style="color: #55efc4;">✓ {{ student.oc_status }}</span>
+                            {% else %}
+                                <span style="color: #ff7675;">✕ {{ student.oc_status }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" style="text-align: center; color: #aaa;" data-jp="データが見つかりません" data-en="No data found"></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- モーダル1：個別編集・確認モーダル -->
+    <div class="modal-overlay" id="studentModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeStudentModal()">&times;</span>
+            <div class="modal-header">
+                <h3 id="m-name">Student Name</h3>
+                <p style="color: #aaa; font-size: 0.9rem;" id="m-id">ID: ST000</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('update_oc_check') }}">
+                <input type="hidden" name="student_id" id="m-hidden-id">
+
+                <div class="check-box-container">
+                    <input type="checkbox" name="attended_check" id="m-check">
+                    <label for="m-check" data-jp="オープンキャンパス参加済み" data-en="Attended Open Campus"></label>
+                </div>
+
+                <div class="modal-field">
+                    <label data-jp="参加日時 (修正・編集)" data-en="Participation Date (Edit Date)"></label>
+                    <input type="text" name="oc_date" id="m-date">
+                </div>
+
+                <button type="submit" class="save-btn" data-jp="変更を保存" data-en="Save Changes"></button>
+            </form>
+
+            <a href="#" id="m-print-btn" target="_blank" class="print-btn" data-jp="🖨 参加証明書を表示/印刷" data-en="🖨️ Print Certificate"></a>
+        </div>
+    </div>
+
+    <!-- モーダル2：QRコードスキャナーモーダル -->
+    <div class="modal-overlay" id="scannerModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeScannerModal()">&times;</span>
+            <div class="modal-header">
+                <h3 data-jp="📷 QRコードで出席点検" data-en="📷 Scan QR Code for Attendance"></h3>
+                <p style="color: #aaa; font-size: 0.85rem;" data-jp="カメラに学生のQRコードをかざしてください。" data-en="Hold the student QR code in front of the camera."></p>
+            </div>
+            <div id="reader"></div>
+            <div id="scan-result" style="margin-top: 15px; font-weight: bold; text-align: center;"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- 学生個別モーダルの制御 ---
+        function openStudentModal(id, name, status, date) {
+            document.getElementById('m-id').innerText = 'Student ID: ' + id;
+            document.getElementById('m-name').innerText = name;
+            document.getElementById('m-hidden-id').value = id;
+            document.getElementById('m-date').value = date || '';
+
+            const isAttended = status.includes('参加済み') || status.includes('Attended');
+            document.getElementById('m-check').checked = isAttended;
+
+            document.getElementById('m-print-btn').href = '/print-oc-certificate/' + id;
+            document.getElementById('studentModal').style.display = 'flex';
+        }
+
+        function closeStudentModal() {
+            document.getElementById('studentModal').style.display = 'none';
+        }
+
+        // --- QRスキャナーモーダルの制御 ---
+        let html5QrCode = null;
+
+        function openScannerModal() {
+            document.getElementById('scannerModal').style.display = 'flex';
+            document.getElementById('scan-result').innerText = '';
+
+            if (!html5QrCode) {
+                html5QrCode = new Html5Qrcode("reader");
+            }
+
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                onScanSuccess
+            ).catch(err => {
+                document.getElementById('scan-result').innerHTML = '<span style="color: #ff7675;">カメラの起動に失敗しました。</span>';
+            });
+        }
+
+        function closeScannerModal() {
+            if (html5QrCode && html5QrCode.isScanning) {
+                html5QrCode.stop().then(() => {
+                    document.getElementById('scannerModal').style.display = 'none';
+                });
+            } else {
+                document.getElementById('scannerModal').style.display = 'none';
+            }
+        }
+
+        // QR読み取り成功時の処理（APIへ送信）
+        function onScanSuccess(decodedText, decodedResult) {
+            html5QrCode.pause(); // 連続読み取り防止のため一時停止
+
+            fetch('/api/scan-qr-oc', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_id: decodedText })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const resDiv = document.getElementById('scan-result');
+                if (data.success) {
+                    resDiv.innerHTML = `<span style="color: #55efc4;">✅ ${data.message} (${data.scan_time})</span>`;
+                    setTimeout(() => {
+                        window.location.reload(); // 成功後、ページを更新して一覧を最新化
+                    }, 1500);
+                } else {
+                    resDiv.innerHTML = `<span style="color: #ff7675;">❌ ${data.message}</span>`;
+                    setTimeout(() => html5QrCode.resume(), 2000);
+                }
+            })
+            .catch(err => {
+                document.getElementById('scan-result').innerHTML = '<span style="color: #ff7675;">エラーが発生しました。</span>';
+                setTimeout(() => html5QrCode.resume(), 2000);
+            });
+        }
+
+        // --- 多言語切替機能 ---
+        function switchLang(lang) {
+            localStorage.setItem('pref_lang', lang);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+
+            document.querySelectorAll('[data-jp]').forEach(el => {
+                el.innerText = el.getAttribute(`data-${lang}`);
+            });
+
+            const inpId = document.getElementById('inp-id');
+            const inpName = document.getElementById('inp-name');
+            const inpSearch = document.getElementById('inp-search');
+
+            if (inpId) inpId.placeholder = lang === 'jp' ? '学籍番号 (例: ST003)' : 'Student ID (e.g. ST003)';
+            if (inpName) inpName.placeholder = lang === 'jp' ? '氏名' : 'Full Name';
+            if (inpSearch) inpSearch.placeholder = lang === 'jp' ? '学籍番号または名前で検索...' : 'Search by ID or Name...';
+        }
+
+        const currentLang = localStorage.getItem('pref_lang') || 'jp';
+        switchLang(currentLang);
+    </script>
+</body>
+</html>

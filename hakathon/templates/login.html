@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Admin Portal</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121212; color: #fff; display: flex; justify-content: center; align-items: center; min-height: 100vh; position: relative; }
+
+        .lang-switch { position: absolute; top: 20px; right: 20px; }
+        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .lang-btn.active { background: #6c5ce7; border-color: #6c5ce7; }
+
+        .login-card { width: 100%; max-width: 400px; padding: 40px 30px; background-color: #1e1e1e; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); }
+        .login-title { font-size: 2.2rem; margin-bottom: 25px; }
+        .form-group { margin-bottom: 20px; }
+        .form-input { width: 100%; padding: 14px; background: transparent; border: 1px solid #444; border-radius: 8px; color: #fff; font-size: 1rem; }
+        .form-input:focus { border-color: #6c5ce7; outline: none; }
+        .forgot-password-container { display: flex; justify-content: flex-end; margin-top: 10px; margin-bottom: 25px; }
+        .forgot-password-link { color: #aaa; font-size: 0.9rem; text-decoration: none; }
+        .submit-btn { width: 100%; padding: 14px; background-color: #6c5ce7; border: none; border-radius: 8px; color: #fff; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        .error-msg { color: #ff5252; margin-bottom: 15px; font-size: 0.9rem; }
+        .hint { font-size: 0.8rem; color: #777; margin-top: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <!-- Nút chọn ngôn ngữ -->
+    <div class="lang-switch">
+        <button class="lang-btn active" onclick="switchLang('jp')">日本語</button>
+        <button class="lang-btn" onclick="switchLang('en')">English</button>
+    </div>
+
+    <div class="login-card">
+        <h1 class="login-title">Login</h1>
+
+        {% if error %}
+            <p class="error-msg" data-jp="アカウントまたはパスワードが違います" data-en="Incorrect Account or Password"></p>
+        {% endif %}
+
+        <form action="/login_process" method="POST">
+            <div class="form-group">
+                <input type="text" name="account" class="form-input" placeholder="Account" required>
+            </div>
+            <div class="form-group">
+                <input type="password" name="password" class="form-input" placeholder="Password" required>
+            </div>
+            <div class="forgot-password-container">
+                <a href="#" class="forgot-password-link" data-jp="パスワードをお忘れの方" data-en="Forgot Password?"></a>
+            </div>
+            <button type="submit" class="submit-btn" data-jp="ログイン" data-en="Login"></button>
+        </form>
+        <p class="hint">Admin: <b>admin</b> / <b>123456</b></p>
+    </div>
+
+    <script>
+        function switchLang(lang) {
+            localStorage.setItem('pref_lang', lang);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+
+            document.querySelectorAll('[data-jp]').forEach(el => {
+                el.innerText = el.getAttribute(`data-${lang}`);
+            });
+        }
+
+        // Khởi tạo ngôn ngữ theo bộ nhớ
+        const currentLang = localStorage.getItem('pref_lang') || 'jp';
+        switchLang(currentLang);
+    </script>
+</body>
+</html>

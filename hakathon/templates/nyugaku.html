@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>入学手続き - Enrollment Procedure</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121212; color: #fff; padding: 40px 20px; display: flex; justify-content: center; position: relative; }
+
+        .lang-switch { position: absolute; top: 20px; right: 20px; }
+        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .lang-btn.active { background: #00b894; border-color: #00b894; }
+
+        .container { width: 100%; max-width: 950px; display: flex; flex-direction: column; gap: 20px; }
+        h2 { color: #00b894; }
+        .section-box { background: #1e1e1e; padding: 20px; border-radius: 10px; border: 1px solid #333; }
+
+        input, select { padding: 10px; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 6px; width: 100%; }
+        button { padding: 10px 20px; background: #00b894; border: none; color: #fff; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        button:hover { background: #00a884; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        th, td { padding: 12px; border-bottom: 1px solid #333; text-align: left; }
+        th { background-color: #2a2a2a; color: #aaa; }
+        .back-btn { align-self: flex-start; color: #aaa; text-decoration: none; font-size: 0.9rem; transition: 0.2s; }
+        .back-btn:hover { color: #fff; }
+
+        .student-link { color: #74b9ff; cursor: pointer; text-decoration: underline; font-weight: bold; }
+        .student-link:hover { color: #0984e3; }
+
+        /* MODAL POPUP & TABS */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 100; }
+        .modal-content { background: #1e1e1e; width: 100%; max-width: 550px; padding: 25px; border-radius: 12px; border: 1px solid #444; position: relative; }
+        .close-btn { position: absolute; top: 15px; right: 20px; color: #aaa; font-size: 1.5rem; cursor: pointer; }
+        .close-btn:hover { color: #fff; }
+
+        .tab-menu { display: flex; border-bottom: 1px solid #444; margin-top: 15px; margin-bottom: 20px; }
+        .tab-btn { flex: 1; padding: 10px; background: none; border: none; color: #aaa; font-weight: bold; cursor: pointer; border-bottom: 2px solid transparent; }
+        .tab-btn.active { color: #00b894; border-bottom-color: #00b894; background: #2a2a2a; border-radius: 6px 6px 0 0; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .field-group { margin-bottom: 15px; }
+        .field-group label { display: block; font-size: 0.85rem; color: #aaa; margin-bottom: 5px; }
+        .confirm-btn { width: 100%; padding: 12px; background: #00b894; border: none; color: white; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 10px; }
+        .print-btn { display: inline-block; width: 100%; text-align: center; background: #6c5ce7; color: white; padding: 11px; border-radius: 6px; text-decoration: none; font-weight: bold; margin-top: 10px; transition: 0.2s; }
+        .print-btn:hover { background: #5a4bcf; }
+        .print-btn-tuition { background: #0984e3; }
+        .print-btn-tuition:hover { background: #076bba; }
+
+        .img-preview { max-width: 100%; max-height: 150px; margin-top: 10px; border-radius: 6px; border: 1px solid #444; }
+    </style>
+</head>
+<body>
+
+    <div class="lang-switch">
+        <button class="lang-btn" id="btn-jp" onclick="switchLang('jp')">日本語</button>
+        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">English</button>
+    </div>
+
+    <div class="container">
+        <a href="{{ url_for('dashboard') }}" class="back-btn" data-jp="← メニューに戻る" data-en="← Back to Menu"></a>
+        <h2>入学手続き (Enrollment & Tuition Procedure)</h2>
+
+        <!-- 検索フォーム -->
+        <div class="section-box">
+            <h3 data-jp="🔍 学籍番号検索" data-en="🔍 Search Student ID"></h3>
+            <form method="GET" action="{{ url_for('nyugaku') }}" style="display: flex; gap: 10px; margin-top: 10px;">
+                <input type="text" name="search" id="inp-search" value="{{ search_query }}">
+                <button type="submit" style="width: 120px;" data-jp="検索" data-en="Search"></button>
+            </form>
+        </div>
+
+        <!-- 一覧表示テーブル -->
+        <div class="section-box">
+            <h3 data-jp="📋 学生一覧 (名前をクリックして詳細・書類・学費を更新)" data-en="📋 Student List (Click name to edit details & tuition)"></h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-jp="学籍番号" data-en="Student ID"></th>
+                            <th data-jp="氏名 (クリック)" data-en="Name (Click)"></th>
+                            <th data-jp="入学手続き進捗" data-en="Enrollment Progress"></th>
+                            <th data-jp="学費支払状況" data-en="Tuition Status"></th>
+                            <th data-jp="納付済み金額" data-en="Paid Amount"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td><b>{{ student.id }}</b></td>
+                            <td>
+                                <span class="student-link" onclick="openNyugakuModal('{{ student.id }}', '{{ student.name }}', '{{ student.nyugaku_status }}', '{{ student.student_info_img }}', '{{ student.tuition_status }}', '{{ student.tuition_amount }}', '{{ student.tuition_img }}')">
+                                    {{ student.name }}
+                                </span>
+                            </td>
+                            <td>{{ student.nyugaku_status }}</td>
+                            <td>{{ student.tuition_status if student.tuition_status else '未納 / Unpaid' }}</td>
+                            <td><b>￥{{ student.tuition_amount if student.tuition_amount else '0' }}</b></td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="5" style="text-align: center; color: #aaa;" data-jp="データが見つかりません" data-en="No data found"></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- モーダルポップアップ -->
+    <div class="modal-overlay" id="nyugakuModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeNyugakuModal()">&times;</span>
+            <h3 id="m-student-name">Student Name</h3>
+            <p style="color: #aaa; font-size: 0.85rem;" id="m-student-id">ID: ST000</p>
+
+            <!-- タブメニュー -->
+            <div class="tab-menu">
+                <button class="tab-btn active" onclick="switchTab('tab-info')" data-jp="1. 学生情報" data-en="1. Student Info"></button>
+                <button class="tab-btn" onclick="switchTab('tab-tuition')" data-jp="2. 学費支払進捗" data-en="2. Tuition Payment"></button>
+            </div>
+
+            <!-- TAB 1: 入学手続き・書類更新 -->
+            <div id="tab-info" class="tab-content active">
+                <form method="POST" action="{{ url_for('update_student_info') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="student_id" class="m-hidden-id">
+
+                    <div class="field-group">
+                        <label data-jp="入学手続き進捗ステータス" data-en="Enrollment Progress Status"></label>
+                        <select name="nyugaku_status" id="m-nyugaku-status" {% if user_role != 'admin' %}disabled{% endif %}>
+                            <option value="完了 / Completed">完了 / Completed</option>
+                            <option value="処理中 / In Progress">処理中 / In Progress</option>
+                            <option value="未提出 / Not Submitted">未提出 / Not Submitted</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group">
+                        <label data-jp="学生情報書類/写真の追加 (Upload)" data-en="Upload Student Info / Photo"></label>
+                        {% if user_role == 'admin' %}
+                        <input type="file" name="student_info_img" accept="image/*,.pdf">
+                        {% endif %}
+                        <div id="m-info-img-container"></div>
+                    </div>
+
+                    {% if user_role == 'admin' %}
+                    <button type="submit" class="confirm-btn" data-jp="✓ 確認・保存" data-en="✓ Confirm & Save"></button>
+                    {% endif %}
+                </form>
+
+                <!-- 入学許可書・証明書印刷ボタン -->
+                <a href="#" id="m-print-admission-btn" target="_blank" class="print-btn" data-jp="🖨 入学許可書・証明書を発行" data-en="🖨️ Print Admission Certificate"></a>
+            </div>
+
+            <!-- TAB 2: 学費支払進捗更新 -->
+            <div id="tab-tuition" class="tab-content">
+                <form method="POST" action="{{ url_for('update_tuition_info') }}" enctype="multipart/form-data">
+                    <input type="hidden" name="student_id" class="m-hidden-id">
+
+                    <div class="field-group">
+                        <label data-jp="学費支払進捗状況" data-en="Tuition Status"></label>
+                        <select name="tuition_status" id="m-tuition-status" {% if user_role != 'admin' %}disabled{% endif %}>
+                            <option value="完了 / Paid">完了 / Paid</option>
+                            <option value="一部納付 / Partially Paid">一部納付 / Partially Paid</option>
+                            <option value="未納 / Unpaid">未納 / Unpaid</option>
+                        </select>
+                    </div>
+
+                    <div class="field-group">
+                        <label data-jp="納付済み学費金額 (円 / JPY)" data-en="Amount Paid (JPY)"></label>
+                        <input type="text" name="tuition_amount" id="m-tuition-amount" placeholder="例: 800,000" {% if user_role != 'admin' %}readonly{% endif %}>
+                    </div>
+
+                    <div class="field-group">
+                        <label data-jp="振込証明書/領収書の追加 (Upload)" data-en="Upload Payment Receipt"></label>
+                        {% if user_role == 'admin' %}
+                        <input type="file" name="tuition_img" accept="image/*,.pdf">
+                        {% endif %}
+                        <div id="m-tuition-img-container"></div>
+                    </div>
+
+                    {% if user_role == 'admin' %}
+                    <button type="submit" class="confirm-btn" data-jp="✓ 確認・保存" data-en="✓ Confirm & Save"></button>
+                    {% endif %}
+                </form>
+
+                <!-- 学費納付証明書印刷ボタン -->
+                <a href="#" id="m-print-tuition-btn" target="_blank" class="print-btn print-btn-tuition" data-jp="🖨 学費納付証明書を発行" data-en="🖨️ Print Tuition Payment Certificate"></a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openNyugakuModal(id, name, nyugakuStatus, infoImg, tuitionStatus, tuitionAmount, tuitionImg) {
+            document.getElementById('m-student-name').innerText = name;
+            document.getElementById('m-student-id').innerText = 'Student ID: ' + id;
+
+            document.querySelectorAll('.m-hidden-id').forEach(el => el.value = id);
+
+            document.getElementById('m-nyugaku-status').value = nyugakuStatus;
+            document.getElementById('m-tuition-status').value = tuitionStatus || '未納 / Unpaid';
+            document.getElementById('m-tuition-amount').value = tuitionAmount || '0';
+
+            // 各種証明書発行URL設定
+            document.getElementById('m-print-admission-btn').href = '/print-admission-certificate/' + id;
+            document.getElementById('m-print-tuition-btn').href = '/print-tuition-certificate/' + id;
+
+            // アップロード画像のプレビュー表示設定
+            const infoContainer = document.getElementById('m-info-img-container');
+            infoContainer.innerHTML = infoImg ? `<img src="/static/uploads/${infoImg}" class="img-preview">` : '<p style="font-size:0.8rem; color:#666; margin-top:5px;">未登録 (No file uploaded)</p>';
+
+            const tuitionContainer = document.getElementById('m-tuition-img-container');
+            tuitionContainer.innerHTML = tuitionImg ? `<img src="/static/uploads/${tuitionImg}" class="img-preview">` : '<p style="font-size:0.8rem; color:#666; margin-top:5px;">未登録 (No file uploaded)</p>';
+
+            switchTab('tab-info');
+            document.getElementById('nyugakuModal').style.display = 'flex';
+        }
+
+        function closeNyugakuModal() {
+            document.getElementById('nyugakuModal').style.display = 'none';
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+            document.getElementById(tabId).classList.add('active');
+
+            if (tabId === 'tab-info') {
+                document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            } else {
+                document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            }
+        }
+
+        function switchLang(lang) {
+            localStorage.setItem('pref_lang', lang);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+
+            document.querySelectorAll('[data-jp]').forEach(el => {
+                el.innerText = el.getAttribute(`data-${lang}`);
+            });
+
+            const searchInp = document.getElementById('inp-search');
+            if (searchInp) {
+                searchInp.placeholder = lang === 'jp' ? '学籍番号または名前で検索...' : 'Search by ID or Name...';
+            }
+        }
+
+        const currentLang = localStorage.getItem('pref_lang') || 'jp';
+        switchLang(currentLang);
+    </script>
+</body>
+</html>
