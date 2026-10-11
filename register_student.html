@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>新規学生登録 - Register Student</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #121212; color: #fff; padding: 40px 20px; display: flex; justify-content: center; position: relative; }
+
+        .lang-switch { position: absolute; top: 20px; right: 20px; }
+        .lang-btn { background: #333; color: #fff; border: 1px solid #555; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; }
+        .lang-btn.active { background: #e17055; border-color: #e17055; }
+
+        .container { width: 100%; max-width: 850px; display: flex; flex-direction: column; gap: 20px; }
+        h2 { color: #e17055; }
+        .section-box { background: #1e1e1e; padding: 25px; border-radius: 10px; border: 1px solid #333; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 15px; }
+        .full-width { grid-column: span 2; }
+
+        label { font-size: 0.85rem; color: #aaa; margin-bottom: 5px; display: block; }
+        input, select { width: 100%; padding: 11px; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 6px; }
+        button { padding: 12px 24px; background: #e17055; border: none; color: #fff; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 15px; width: 100%; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 0.9rem; }
+        th, td { padding: 10px; border-bottom: 1px solid #333; text-align: left; }
+        th { background-color: #2a2a2a; color: #aaa; }
+        .back-btn { align-self: flex-start; color: #aaa; text-decoration: none; font-size: 0.9rem; }
+        .success-msg { background: #27ae60; color: white; padding: 10px; border-radius: 6px; margin-bottom: 15px; text-align: center; }
+
+        /* KHI TẠO THÀNH CÔNG THÔNG BÁO TÀI KHOẢN */
+        .account-created-box {
+            background: #00b894;
+            color: #fff;
+            padding: 18px 20px;
+            border-radius: 8px;
+            border: 1px solid #55efc4;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="lang-switch">
+        <button class="lang-btn" id="btn-jp" onclick="switchLang('jp')">日本語</button>
+        <button class="lang-btn" id="btn-en" onclick="switchLang('en')">English</button>
+    </div>
+
+    <div class="container">
+        <a href="/dashboard" class="back-btn" data-jp="← メニューに戻る" data-en="← Back to Menu"></a>
+        <h2 data-jp="新規学生情報登録" data-en="New Student Registration"></h2>
+
+        {% if success %}
+            <div class="success-msg" data-jp="✓ 学生情報を正常に保存しました！" data-en="✓ Student registered successfully!"></div>
+        {% endif %}
+
+        <!-- THÔNG BÁO TẠO TÀI KHOẢN VÀ GỬI EMAIL THÀNH CÔNG -->
+        {% if created_acc_info %}
+        <div class="account-created-box">
+            <h4 style="margin-bottom: 8px; font-size: 1.1rem;" data-jp="✅ 学生アカウント作成 & QRコード送信完了！" data-en="✅ Student Account Created & QR Sent!"></h4>
+            <p style="margin: 4px 0;">
+                <b data-jp="学籍番号 (ログインID):" data-en="Student ID (Login Account):"></b>
+                <code style="background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px; font-weight: bold;">{{ created_acc_info.student_id }}</code>
+            </p>
+            <p style="margin: 4px 0;">
+                <b data-jp="初期パスワード (8文字):" data-en="Initial Password (8 characters):"></b>
+                <b style="font-size: 1.2rem; font-family: monospace; color: #ffeaa7; letter-spacing: 1px;">{{ created_acc_info.password }}</b>
+            </p>
+            {% if created_acc_info.email %}
+            <p style="margin: 4px 0;">
+                <b data-jp="送信先メールアドレス:" data-en="Sent to Email:"></b>
+                <span style="color: #ffeaa7;">{{ created_acc_info.email }}</span>
+            </p>
+            <p style="font-size: 0.85rem; margin-top: 8px; color: #dfe6e9;" data-jp="*(ログイン情報およびオープンキャンパス用QRコードを上記メール宛に送信しました)" data-en="*(Login info & Open Campus QR code have been sent to this email)"></p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Form Đăng ký thông tin học sinh -->
+        <div class="section-box">
+            <h3 data-jp="📝 基本情報の入力" data-en="📝 Enter Basic Information"></h3>
+            <form method="POST" action="/register-student">
+                <div class="form-grid">
+                    <div>
+                        <label data-jp="学籍番号" data-en="Student ID"></label>
+                        <input type="text" name="student_id" id="inp-id" required>
+                    </div>
+                    <div>
+                        <label data-jp="氏名" data-en="Full Name"></label>
+                        <input type="text" name="student_name" id="inp-name" required>
+                    </div>
+
+                    <!-- MỤC MỚI: NHẬP EMAIL HỌC SINH -->
+                    <div class="full-width">
+                        <label data-jp="メールアドレス" data-en="Student Email Address"></label>
+                        <input type="email" name="student_email" id="inp-email" placeholder="example@gmail.com" required>
+                    </div>
+
+                    <div>
+                        <label data-jp="国籍" data-en="Nationality"></label>
+                        <input type="text" name="nationality" id="inp-nationality" required>
+                    </div>
+                    <div>
+                        <label data-jp="電話番号" data-en="Phone Number"></label>
+                        <input type="text" name="phone" id="inp-phone" required>
+                    </div>
+
+                    <div class="full-width">
+                        <label data-jp="出身/日本語学校区分" data-en="Origin / Language School Category"></label>
+                        <select name="school_type" id="school-type" onchange="toggleSchoolInput()">
+                            <option value="japan" data-jp="日本国内の日本語学校" data-en="Japanese Language School in Japan"></option>
+                            <option value="vietnam" data-jp="ベトナムからの直接入学" data-en="Direct Admission from Vietnam"></option>
+                        </select>
+                    </div>
+
+                    <div class="full-width" id="school-input-group">
+                        <label data-jp="日本語学校名" data-en="Japanese Language School Name"></label>
+                        <input type="text" name="language_school" id="inp-school">
+                    </div>
+
+                    <div class="full-width">
+                        <label data-jp="住所" data-en="Address"></label>
+                        <input type="text" name="address" id="inp-address" required>
+                    </div>
+                </div>
+                <button type="submit" data-jp="登録 & QRコードメール送信" data-en="Register & Send QR Email"></button>
+            </form>
+        </div>
+
+        <!-- Danh sách học sinh đã đăng ký -->
+        <div class="section-box">
+            <h3 data-jp="📋 登録済み学生一覧" data-en="📋 Registered Students List"></h3>
+            <div style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-jp="学籍番号" data-en="Student ID"></th>
+                            <th data-jp="氏名" data-en="Name"></th>
+                            <th data-jp="メール" data-en="Email"></th>
+                            <th data-jp="国籍" data-en="Nationality"></th>
+                            <th data-jp="学校/区分" data-en="School / Status"></th>
+                            <th data-jp="電話番号" data-en="Phone"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td><b>{{ student.id }}</b></td>
+                            <td>{{ student.name }}</td>
+                            <td>{{ student.email if student.email else '-' }}</td>
+                            <td>{{ student.nationality }}</td>
+                            <td>{{ student.language_school }}</td>
+                            <td>{{ student.phone }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleSchoolInput() {
+            const type = document.getElementById('school-type').value;
+            const group = document.getElementById('school-input-group');
+            if (type === 'vietnam') {
+                group.style.display = 'none';
+            } else {
+                group.style.display = 'block';
+            }
+        }
+
+        function switchLang(lang) {
+            localStorage.setItem('pref_lang', lang);
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${lang}`).classList.add('active');
+
+            document.querySelectorAll('[data-jp]').forEach(el => {
+                el.innerText = el.getAttribute(`data-${lang}`);
+            });
+
+            document.getElementById('inp-id').placeholder = lang === 'jp' ? '例: ST003' : 'e.g. ST003';
+            document.getElementById('inp-name').placeholder = lang === 'jp' ? '山田 太郎' : 'John Doe';
+            document.getElementById('inp-email').placeholder = lang === 'jp' ? '例: student@example.com' : 'e.g. student@example.com';
+            document.getElementById('inp-nationality').placeholder = lang === 'jp' ? '例: Vietnam' : 'e.g. Vietnam';
+            document.getElementById('inp-phone').placeholder = lang === 'jp' ? '例: 080-1234-5678' : 'e.g. +84-900-000';
+            document.getElementById('inp-school').placeholder = lang === 'jp' ? '学校名を入力' : 'Enter School Name';
+            document.getElementById('inp-address').placeholder = lang === 'jp' ? '現住所を入力' : 'Enter Address';
+        }
+
+        const currentLang = localStorage.getItem('pref_lang') || 'jp';
+        switchLang(currentLang);
+    </script>
+</body>
+</html>
